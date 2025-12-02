@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>人脸识别验证 - 电玩城管理员变更</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+            background: #000;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            background: #000;
+        }
+        
+        .header {
+            height: 44px;
+            background: #1a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border-bottom: 1px solid #333;
+        }
+        
+        .header-title {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .back-btn {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #07C160;
+            font-size: 16px;
+            text-decoration: none;
+        }
+        
+        .content {
+            height: calc(100vh - 44px);
+            position: relative;
+            background: #000;
+        }
+        
+        .auth-section {
+            padding: 30px 20px;
+            text-align: center;
+        }
+        
+        .auth-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+        
+        .auth-subtitle {
+            font-size: 14px;
+            color: #999;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+        
+        .auth-button {
+            width: 100%;
+            height: 44px;
+            background: #07C160;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 20px;
+        }
+        
+        .face-section {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: none;
+        }
+        
+        .camera-preview {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+        
+        .scan-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(90deg, transparent 24px, rgba(255,255,255,0.03) 25px),
+                linear-gradient(0deg, transparent 24px, rgba(255,255,255,0.03) 25px);
+            background-size: 25px 25px;
+        }
+        
+        .face-frame {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 280px;
+            height: 280px;
+            border: 2px solid #07C160;
+            border-radius: 8px;
+            animation: pulse 2s infinite;
+        }
+        
+        .corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #07C160;
+            animation: cornerPulse 1.5s infinite;
+        }
+        
+        .corner-tl {
+            top: -2px;
+            left: -2px;
+            border-top: 3px solid #07C160;
+            border-left: 3px solid #07C160;
+            border-top-left-radius: 4px;
+        }
+        
+        .corner-tr {
+            top: -2px;
+            right: -2px;
+            border-top: 3px solid #07C160;
+            border-right: 3px solid #07C160;
+            border-top-right-radius: 4px;
+            animation-delay: 0.5s;
+        }
+        
+        .corner-bl {
+            bottom: -2px;
+            left: -2px;
+            border-bottom: 3px solid #07C160;
+            border-left: 3px solid #07C160;
+            border-bottom-left-radius: 4px;
+            animation-delay: 1s;
+        }
+        
+        .corner-br {
+            bottom: -2px;
+            right: -2px;
+            border-bottom: 3px solid #07C160;
+            border-right: 3px solid #07C160;
+            border-bottom-right-radius: 4px;
+            animation-delay: 1.5s;
+        }
+        
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #07C160, transparent);
+            animation: scan 2s infinite;
+            box-shadow: 0 0 8px #07C160;
+        }
+        
+        .success-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(7, 193, 96, 0.1);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: successFade 0.5s ease-in;
+        }
+        
+        .success-content {
+            text-align: center;
+            color: #fff;
+        }
+        
+        .success-icon {
+            width: 60px;
+            height: 60px;
+            background: #07C160;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            box-shadow: 0 4px 15px rgba(7, 193, 96, 0.5);
+        }
+        
+        .success-text {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .success-subtext {
+            font-size: 14px;
+            color: #ccc;
+        }
+        
+        .instructions {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            font-size: 14px;
+            padding: 0 20px;
+        }
+        
+        .privacy-agreement {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .privacy-link {
+            color: #07C160;
+            text-decoration: none;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(7, 193, 96, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(7, 193, 96, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(7, 193, 96, 0); }
+        }
+        
+        @keyframes cornerPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+        
+        @keyframes successFade {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        
+        .loading {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #fff;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #333;
+            border-top: 3px solid #07C160;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="javascript:history.back()" class="back-btn">返回</a>
+            <div class="header-title">微信人脸识别</div>
+        </div>
+        
+        <div class="content">
+            <!-- 实名授权界面 -->
+            <div id="authSection" class="auth-section">
+                <div class="auth-title">法人身份验证</div>
+                <div class="auth-subtitle">
+                    为确保操作安全，需要进行人脸识别验证<br>
+                    请确认您是该企业的法定代表人
+                </div>
+                
+                <div style="margin: 40px auto; width: 200px; height: 200px; background: #1a1a1a; border-radius: 20px; display: flex; align-items: center; justify-content: center;">
+                    <div style="text-align: center; color: #07C160;">
+                        <div style="font-size: 48px; margin-bottom: 10px;">👤</div>
+                        <div style="font-size: 14px;">人脸识别</div>
+                    </div>
+                </div>
+                
+                <button id="startFaceAuth" class="auth-button">开始人脸识别</button>
+                
+                <div class="privacy-agreement">
+                    点击开始即表示同意
+                    <a href="#" class="privacy-link" onclick="showPrivacy()">《人脸识别服务协议》</a>
+                </div>
+            </div>
+            
+            <!-- 人脸识别界面 -->
+            <div id="faceSection" class="face-section">
+                <div class="camera-preview">
+                    <div class="scan-grid"></div>
+                    <div class="face-frame">
+                        <div class="corner corner-tl"></div>
+                        <div class="corner corner-tr"></div>
+                        <div class="corner corner-bl"></div>
+                        <div class="corner corner-br"></div>
+                        <div class="scan-line" id="scanLine"></div>
+                    </div>
+                    
+                    <div id="successOverlay" class="success-overlay">
+                        <div class="success-content">
+                            <div class="success-icon">✓</div>
+                            <div class="success-text">验证成功</div>
+                            <div class="success-subtext">人脸识别验证通过</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="instructions">
+                    请将面部对准识别框，保持光线充足<br>
+                    请勿遮挡面部，保持自然表情
+                </div>
+            </div>
+            
+            <!-- 加载状态 -->
+            <div id="loading" class="loading">
+                <div class="loading-spinner"></div>
+                <div>正在验证中...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const authSection = document.getElementById('authSection');
+        const faceSection = document.getElementById('faceSection');
+        const startFaceAuth = document.getElementById('startFaceAuth');
+        const successOverlay = document.getElementById('successOverlay');
+        const scanLine = document.getElementById('scanLine');
+        const loading = document.getElementById('loading');
+
+        // 开始人脸识别
+        startFaceAuth.addEventListener('click', function() {
+            // 显示人脸识别界面
+            authSection.style.display = 'none';
+            faceSection.style.display = 'block';
+            
+            // 模拟人脸识别过程
+            setTimeout(() => {
+                // 显示加载状态
+                faceSection.style.display = 'none';
+                loading.style.display = 'block';
+                
+                // 模拟验证过程（3秒）
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    faceSection.style.display = 'block';
+                    scanLine.style.display = 'none';
+                    successOverlay.style.display = 'flex';
+                    
+                    // 验证成功后通知主应用
+                    setTimeout(() => {
+                        // 通过URL参数通知主应用验证成功
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const callbackUrl = urlParams.get('callback');
+                        
+                        if (callbackUrl) {
+                            // 重定向回主应用并传递验证结果
+                            window.location.href = callbackUrl + '?faceVerification=success';
+                        } else {
+                            // 如果没有回调URL，显示成功提示
+                            alert('人脸识别验证成功！请返回主应用继续操作。');
+                        }
+                    }, 2000);
+                }, 3000);
+            }, 2000);
+        });
+
+        // 隐私协议显示
+        function showPrivacy() {
+            alert('人脸识别服务协议内容：\n\n1. 我们仅在人脸识别验证过程中使用您的面部信息\n2. 验证完成后，面部信息将立即删除\n3. 我们承诺保护您的个人隐私安全\n4. 本服务仅用于法人身份验证目的');
+        }
+
+        // 处理URL参数
+        const urlParams = new URLSearchParams(window.location.search);
+        const mode = urlParams.get('mode');
+        
+        if (mode === 'direct') {
+            // 直接进入人脸识别模式
+            authSection.style.display = 'none';
+            faceSection.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
