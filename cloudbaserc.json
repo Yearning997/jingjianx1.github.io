@@ -1,0 +1,23 @@
+{
+  "envId": "your-env-id",
+  "functionRoot": "./functions",
+  "storage": {
+    "rules": [
+      {
+        "action": "allow",
+        "read": true,
+        "write": true
+      }
+    ]
+  },
+  "hosting": {
+    "root": "./dist",
+    "clean": true,
+    "ignore": [
+      ".git",
+      ".gitignore",
+      "node_modules",
+      "src"
+    ]
+  }
+}
